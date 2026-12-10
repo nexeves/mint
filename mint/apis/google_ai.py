@@ -1,15 +1,33 @@
 import frappe
 import json
 from frappe import _
-from google.api_core.client_options import ClientOptions
-from google.cloud import documentai, documentai_v1
-from google.oauth2 import service_account
+
+
+def _load_google_libs():
+	"""Import Google Document AI only when PDF import is used.
+
+	google-cloud-documentai is not a hard dependency: installing it upgrades requests,
+	google-auth and google-api-core past Frappe v15's pins. Install it separately
+	(pip install "mint[pdf]") on benches that need PDF statement import.
+	"""
+	global ClientOptions, documentai, documentai_v1, service_account
+	try:
+		from google.api_core.client_options import ClientOptions
+		from google.cloud import documentai, documentai_v1
+		from google.oauth2 import service_account
+	except ImportError:
+		frappe.throw(
+			_(
+				"PDF statement import needs the google-cloud-documentai package, which is not installed. Import the statement as CSV or Excel instead."
+			)
+		)
 
 @frappe.whitelist(methods=["GET"])
 def get_list_of_processors(processor_type: str = "BANK_STATEMENT"):
 	"""
 	Get the list of document processors available for the Google Cloud project.
 	"""
+	_load_google_libs()
 	frappe.has_permission("Mint Settings", ptype="read", throw=True)
 
 	settings = frappe.get_single("Mint Settings")
@@ -70,6 +88,7 @@ def create_document_processor(processor_type_key: str = "BANK_STATEMENT"):
 	Returns:
 	        dict: A dictionary containing the processor details.
 	"""
+	_load_google_libs()
 	if processor_type_key not in PROCESSOR_TYPES_CONFIG:
 		frappe.throw(f"Invalid processor type: {processor_type_key}")
 
@@ -120,6 +139,7 @@ def run_bank_statement_processor(file_path: str):
 	"""
 	Run the document AI processor on the given file.
 	"""
+	_load_google_libs()
 	settings = frappe.get_doc("Mint Settings")
 
 	if not settings.google_project_id:
