@@ -13,6 +13,11 @@ export interface SelectedBank extends Pick<BankAccount, 'name' | 'bank' | 'is_cr
 }
 export const selectedBankAccountAtom = atom<SelectedBank | null>(null)
 
+/** Which kind of account the bank picker lists: bank accounts or credit cards (remembered between visits) */
+export type BankKind = 'bank' | 'card'
+export const bankKindAtom = atomWithStorage<BankKind>('mint-bank-kind', 'bank')
+export const bankKindOf = (bank: Pick<SelectedBank, 'is_credit_card'>): BankKind => bank.is_credit_card ? 'card' : 'bank'
+
 export const bankRecDateAtom = atomWithStorage<{ fromDate: string, toDate: string }>("mint-bank-rec-date", {
     fromDate: getDatesForTimePeriod('This Month').fromDate,
     toDate: getDatesForTimePeriod('This Month').toDate
